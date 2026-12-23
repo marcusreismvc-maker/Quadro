@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Porta-retrato digital</title>
+<meta name="claude:search" content="Porta-retrato digital que exibe fotos e vídeos em tela cheia, em sequência ou aleatório, com transição suave. Você escolhe os arquivos, define o intervalo e o brilho, e ele fica passando as mídias. Feito para gastar pouca bateria, com fundo preto, pausa noturna e tela sempre ligada. Parecido com um álbum ou slideshow digital.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:wght@500;600&display=swap">
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%231f2a2a'/%3E%3Crect x='9' y='11' width='46' height='42' rx='4' fill='%23f3efe8'/%3E%3Crect x='14' y='16' width='36' height='32' rx='2' fill='%232f6f6a'/%3E%3Ccircle cx='41' cy='26' r='4.5' fill='%23f3efe8'/%3E%3Cpath d='M14 48 27 31 36 42 41 36 50 48Z' fill='%2314201f'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f3efe8;--card:#fffdf9;--ink:#26231f;--mute:#6d675e;--line:#d9d2c5;--acc:#2f6f6a;--accink:#fff;--danger:#a4402f;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#16181a;--card:#1f2224;--ink:#ece8e0;--mute:#a09a8f;--line:#33373a;--acc:#6fb5ad;--accink:#0d1a19;--danger:#e08a77;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#16181a;--card:#1f2224;--ink:#ece8e0;--mute:#a09a8f;--line:#33373a;--acc:#6fb5ad;--accink:#0d1a19;--danger:#e08a77;color-scheme:dark}
+*,*::before,*::after{box-sizing:inherit}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",sans-serif}
+main{max-width:720px;margin:0 auto;padding:24px 18px 48px}
+h1{font:600 2rem/1.15 Fraunces,Georgia,serif;margin:8px 0 4px}
+.sub{color:var(--mute);margin:0 0 22px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.btn{appearance:none;border:1px solid var(--line);background:var(--card);color:var(--ink);font:inherit;font-weight:600;padding:11px 16px;border-radius:10px;cursor:pointer}
+.btn.pri{background:var(--acc);color:var(--accink);border-color:var(--acc)}
+.btn.big{width:100%;padding:16px;font-size:1.1rem;margin-top:22px}
+.btn:disabled{opacity:.45;cursor:default}
+.btn:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.count{color:var(--mute);margin-left:auto}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px;margin:16px 0}
+.th{position:relative;aspect-ratio:1;background:var(--line);border-radius:6px;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover;display:block}
+.th .v{position:absolute;left:5px;bottom:5px;background:#000a;color:#fff;font-size:.7rem;padding:1px 6px;border-radius:4px}
+.th button{position:absolute;top:3px;right:3px;width:26px;height:26px;border-radius:50%;border:0;background:#000b;color:#fff;font-size:15px;line-height:1;cursor:pointer}
+.empty{border:1.5px dashed var(--line);border-radius:12px;padding:30px 16px;text-align:center;color:var(--mute);margin:16px 0}
+fieldset{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:6px 16px 14px;margin:18px 0 0}
+legend{padding:0 6px;font-weight:600}
+.opt{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid var(--line)}
+.opt:last-child{border-bottom:0}
+.opt small{display:block;color:var(--mute)}
+select{font:inherit;padding:8px;border-radius:8px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+input[type=range]{width:140px;accent-color:var(--acc)}
+input[type=checkbox]{width:22px;height:22px;accent-color:var(--acc)}
+.tip{color:var(--mute);font-size:.9rem;margin-top:16px}
+#msg{color:var(--danger);min-height:1.4em;margin:8px 0 0}
+
+/* Player: fundo preto puro (economiza bateria em telas OLED) */
+#player{position:fixed;inset:0;background:#000;z-index:50;display:none;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+#player.on{display:block}
+#player.hide{cursor:none}
+.slot{position:absolute;inset:0;opacity:0;transition:opacity .8s ease;display:flex;align-items:center;justify-content:center;pointer-events:none}
+.slot.on{opacity:1}
+.slot img,.slot video{width:100%;height:100%;object-fit:cover;background:#000}
+#dim{position:absolute;inset:0;background:#000;opacity:0;pointer-events:none}
+#blk{position:absolute;inset:0;background:#000;display:none}
+#ctl{position:absolute;left:0;right:0;top:0;padding:calc(env(safe-area-inset-top,0px) + 14px) 14px 14px;display:flex;gap:10px;justify-content:space-between;background:linear-gradient(#000c,#0000);transition:opacity .25s}
+#player.hide #ctl{opacity:0;pointer-events:none}
+#ctl .btn{background:#000a;color:#fff;border-color:#fff3;min-width:48px}
+@media (prefers-reduced-motion:reduce){.slot{transition:none}}
+</style>
+</head>
+<body>
+<main id="setup">
+  <h1>Porta-retrato</h1>
+  <p class="sub">Suas fotos e vídeos passando em tela cheia, com o mínimo de bateria.</p>
+
+  <div class="row">
+    <label class="btn pri" for="file" tabindex="0">Adicionar fotos e vídeos</label>
+    <input id="file" type="file" accept="image/*,video/*" multiple hidden>
+    <button class="btn" id="clear" type="button">Limpar tudo</button>
+    <span class="count" id="count"></span>
+  </div>
+  <p id="msg" role="status"></p>
+  <div id="grid"></div>
+
+  <fieldset>
+    <legend>Exibição</legend>
+    <div class="opt"><label for="sec">Tempo por foto</label>
+      <select id="sec"><option value="5">5 segundos</option><option value="10">10 segundos</option><option value="30">30 segundos</option><option value="60">1 minuto</option><option value="300">5 minutos</option><option value="900">15 minutos</option></select></div>
+    <div class="opt"><label for="ord">Ordem</label>
+      <select id="ord"><option value="seq">Sequência</option><option value="rand">Aleatória</option></select></div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Bateria</legend>
+    <div class="opt"><label for="bri">Brilho da imagem<small>Menos brilho, menos consumo</small></label>
+      <input id="bri" type="range" min="20" max="100" step="5"></div>
+    <div class="opt"><label for="night">Pausa noturna<small>Tela preta das 22h às 7h</small></label>
+      <input id="night" type="checkbox"></div>
+    <div class="opt"><label for="snd">Som nos vídeos</label>
+      <input id="snd" type="checkbox"></div>
+  </fieldset>
+
+  <button class="btn pri big" id="go" type="button">Iniciar porta-retrato</button>
+  <p class="tip">As imagens preenchem a tela toda (as bordas que sobrarem são cortadas). No iPhone, para esconder a barra do Safari, use Compartilhar › Adicionar à Tela de Início. Se a tela ainda apagar, desative o modo de economia de energia do aparelho e abra esta página direto no navegador (não dentro de outro app). Dica: deixe o aparelho na tomada, com o brilho da tela baixo. Fotos grandes são reduzidas ao adicionar, o que deixa a troca de imagens mais leve. Tudo fica salvo só neste navegador.</p>
+</main>
+
+<div id="player" aria-label="Porta-retrato em exibição">
+  <div class="slot" id="s0"></div><div class="slot" id="s1"></div>
+  <div id="dim"></div><div id="blk"></div>
+  <div id="ctl">
+    <button class="btn" id="exit" type="button">Sair</button>
+    <span id="ws" style="color:#fffb;align-self:center;font-size:.85rem;text-align:center"></span>
+    <div class="row">
+      <button class="btn" id="prev" type="button" aria-label="Anterior">‹</button>
+      <button class="btn" id="pp" type="button" aria-label="Pausar">❚❚</button>
+      <button class="btn" id="next" type="button" aria-label="Próxima">›</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(function(){
+var $=function(s){return document.querySelector(s)};
+var S={sec:10,ord:'seq',fit:'contain',bri:100,night:false,snd:false};
+try{var sv=JSON.parse(localStorage.getItem('pr-cfg')||'{}');for(var k in sv)if(k in S)S[k]=sv[k]}catch(e){}
+function saveCfg(){try{localStorage.setItem('pr-cfg',JSON.stringify(S))}catch(e){}}
+
+/* ---------- armazenamento (IndexedDB, com reserva em memória) ---------- */
+var db=null,items=[],memId=1;
+function req(r){return new Promise(function(res,rej){r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}})}
+function store(m){return db.transaction('items',m).objectStore('items')}
+async function initDB(){
+  try{
+    db=await new Promise(function(res,rej){
+      var r=indexedDB.open('portaretrato',1);
+      r.onupgradeneeded=function(){r.result.createObjectStore('items',{keyPath:'id',autoIncrement:true})};
+      r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)};
+    });
+    items=await req(store('readonly').getAll());
+  }catch(e){db=null;items=[];msg('Não foi possível salvar neste navegador. As mídias valem só até fechar a página.')}
+}
+async function addItem(o){
+  if(db){try{o.id=await req(store('readwrite').add(o))}catch(e){o.id=memId++}}else o.id=memId++;
+  items.push(o);
+}
+async function delItem(id){
+  if(db){try{await req(store('readwrite').delete(id))}catch(e){}}
+  items=items.filter(function(x){return x.id!==id});
+}
+async function clearAll(){
+  if(db){try{await req(store('readwrite').clear())}catch(e){}}
+  items=[];
+}
+function msg(t){$('#msg').textContent=t||''}
+
+/* ---------- importação ---------- */
+async function shrink(f){
+  if(f.type==='image/gif')return f;
+  try{
+    var b=await createImageBitmap(f),s=Math.min(1,2000/Math.max(b.width,b.height));
+    var c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);
+    c.getContext('2d').drawImage(b,0,0,c.width,c.height);if(b.close)b.close();
+    var o=await new Promise(function(r){c.toBlob(r,'image/jpeg',.86)});
+    return o||f;
+  }catch(e){return f}
+}
+$('#file').addEventListener('change',async function(e){
+  var fs=Array.prototype.slice.call(e.target.files),n=0,bad=0;
+  $('#go').disabled=true;
+  for(var i=0;i<fs.length;i++){
+    var f=fs[i];msg('Adicionando '+(i+1)+' de '+fs.length+'…');
+    if(f.type.indexOf('image/')===0){await addItem({type:'image',name:f.name,blob:await shrink(f)});n++}
+    else if(f.type.indexOf('video/')===0){await addItem({type:'video',name:f.name,blob:f});n++}
+    else bad++;
+  }
+  e.target.value='';$('#go').disabled=false;
+  msg(bad?bad+' arquivo(s) ignorado(s): só fotos e vídeos são aceitos.':'');
+  render();
+});
+
+/* ---------- tela de configuração ---------- */
+var thumbUrls=[];
+function render(){
+  thumbUrls.forEach(URL.revokeObjectURL);thumbUrls=[];
+  var g=$('#grid');g.textContent='';
+  if(!items.length){var d=document.createElement('div');d.className='empty';d.textContent='Nenhuma mídia ainda. Toque em “Adicionar fotos e vídeos” para começar.';g.appendChild(d)}
+  else{
+    g.style.display='grid';
+    items.forEach(function(it){
+      var w=document.createElement('div');w.className='th';
+      if(it.type==='image'){var im=new Image();im.loading='lazy';im.alt='';var u=URL.createObjectURL(it.blob);thumbUrls.push(u);im.src=u;w.appendChild(im)}
+      else{var v=document.createElement('span');v.className='v';v.textContent='vídeo';w.appendChild(v)}
+      var b=document.createElement('button');b.type='button';b.textContent='×';b.setAttribute('aria-label','Remover '+it.name);
+      b.onclick=async function(){await delItem(it.id);render()};
+      w.appendChild(b);g.appendChild(w);
+    });
+  }
+  $('#count').textContent=items.length?items.length+(items.length===1?' item':' itens'):'';
+  $('#go').disabled=!items.length;$('#clear').disabled=!items.length;
+}
+$('#clear').onclick=async function(){if(items.length&&this.dataset.sure!=='1'){this.dataset.sure='1';this.textContent='Toque de novo para apagar tudo';var b=this;setTimeout(function(){b.dataset.sure='';b.textContent='Limpar tudo'},3500);return}
+  this.dataset.sure='';this.textContent='Limpar tudo';await clearAll();render()};
+['sec','ord'].forEach(function(id){var el=$('#'+id);el.value=String(S[id]);el.onchange=function(){S[id]=id==='sec'?+el.value:el.value;saveCfg()}});
+$('#bri').value=S.bri;$('#bri').oninput=function(){S.bri=+this.value;saveCfg()};
+$('#night').checked=S.night;$('#night').onchange=function(){S.night=this.checked;saveCfg()};
+$('#snd').checked=S.snd;$('#snd').onchange=function(){S.snd=this.checked;saveCfg()};
+$('.btn[for=file]').addEventListener('keydown',function(e){if(e.key==='Enter'||e.key===' '){e.preventDefault();$('#file').click()}});
+
+/* ---------- player ---------- */
+var P=$('#player'),slots=[$('#s0'),$('#s1')],cur=0,order=[],pos=0,timer=null,hideT=null,paused=false,running=false,token=0,wl=null,wasFS=false;
+function shuffle(a){for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=a[i];a[i]=a[j];a[j]=t}return a}
+function build(){order=items.map(function(_,i){return i});if(S.ord==='rand')shuffle(order)}
+function inNight(){if(!S.night)return false;var h=new Date().getHours();return h>=22||h<7}
+function clearSlot(s){var c=s.firstChild;if(c){if(c.pause)c.pause();var u=c.dataset.url;s.textContent='';c.removeAttribute('src');if(c.load&&c.tagName==='VIDEO')c.load();if(u)URL.revokeObjectURL(u)}}
+function stopVideos(){slots.forEach(function(s){var c=s.firstChild;if(c&&c.pause)c.pause()})}
+
+async function show(i){
+  clearTimeout(timer);var my=++token;
+  if(!order.length)return;
+  if(inNight()){$('#blk').style.display='block';stopVideos();timer=setTimeout(function(){show(i)},300000);return}
+  $('#blk').style.display='none';
+  if(i>=order.length){if(S.ord==='rand')shuffle(order);i=0}
+  if(i<0)i=order.length-1;
+  pos=i;
+  var it=items[order[pos]];if(!it){return}
+  var url=URL.createObjectURL(it.blob),el;
+  if(it.type==='video'){el=document.createElement('video');el.playsInline=true;el.muted=!S.snd;el.preload='auto';el.src=url}
+  else{el=new Image();el.decoding='async';el.alt='';el.src=url}
+  el.dataset.url=url;
+  await new Promise(function(r){if(el.tagName==='VIDEO'){el.onloadeddata=r}else{el.onload=r}el.onerror=r});
+  if(my!==token||!running){URL.revokeObjectURL(url);return}
+  var old=slots[cur];cur=1-cur;var nw=slots[cur];
+  clearSlot(nw);nw.appendChild(el);
+  void nw.offsetWidth;nw.classList.add('on');old.classList.remove('on');
+  setTimeout(function(){if(slots[cur]!==old)clearSlot(old)},950);
+  schedule(it,el,my);
+}
+function schedule(it,el,my){
+  if(it.type==='video'){
+    if(order.length===1)el.loop=true;
+    else el.onended=function(){if(my===token&&!paused)next()};
+    if(!paused){var p=el.play();if(p&&p.catch)p.catch(function(){if(my===token&&!paused)timer=setTimeout(next,3000)})}
+  }else if(order.length>1&&!paused){timer=setTimeout(next,S.sec*1000)}
+}
+function next(){show(pos+1)}
+function prev(){show(pos-1)}
+
+function ws(ok){var e=$('#ws');if(e)e.textContent=ok?'Tela sempre ligada: ativa':'Bloqueio de tela indisponível aqui, usando alternativa'}
+var nsV=null,wkT=null;
+function noSleep(){
+  try{
+    if(!nsV){
+      var c=document.createElement('canvas');c.width=c.height=16;var x=c.getContext('2d'),f=0;
+      nsV=document.createElement('video');nsV.muted=true;nsV.setAttribute('muted','');nsV.playsInline=true;nsV.setAttribute('playsinline','');nsV.loop=true;
+      nsV.style.cssText='position:fixed;left:0;top:0;width:160px;height:90px;pointer-events:none;z-index:0';
+      nsV.srcObject=c.captureStream(2);
+      nsV._tick=setInterval(function(){f^=1;x.fillStyle=f?'#000':'#020202';x.fillRect(0,0,16,16)},1000);
+      document.body.appendChild(nsV);
+    }
+    var p=nsV.play();if(p&&p.catch)p.catch(function(){});
+  }catch(e){}
+}
+function wake(){
+  if(!running)return;
+  try{if(navigator.wakeLock&&document.visibilityState==='visible'&&(!wl||wl.released)){navigator.wakeLock.request('screen').then(function(l){wl=l;ws(1);l.addEventListener('release',function(){wl=null})}).catch(function(){ws(0)})}}catch(e){}
+  if(!navigator.wakeLock)ws(0);
+  noSleep();
+  clearInterval(wkT);wkT=setInterval(wake,20000);
+}
+function unwake(){
+  try{clearInterval(wkT);if(wl){wl.release();wl=null}if(nsV){clearInterval(nsV._tick);nsV.pause();nsV.srcObject=null;nsV.remove();nsV=null}}catch(e){}
+}
+
+function ctlShow(){P.classList.remove('hide');clearTimeout(hideT);hideT=setTimeout(function(){P.classList.add('hide')},3000)}
+function start(){
+  if(!items.length)return;
+  build();pos=0;running=true;paused=false;$('#pp').textContent='❚❚';
+  $('#dim').style.opacity=String(1-S.bri/100);
+  P.classList.add('on');ctlShow();wake();
+  try{if(P.requestFullscreen){wasFS=true;P.requestFullscreen().catch(function(){wasFS=false})}else if(P.webkitRequestFullscreen){wasFS=true;P.webkitRequestFullscreen()}}catch(e){wasFS=false}
+  show(0);
+}
+function stop(){
+  running=false;token++;clearTimeout(timer);clearTimeout(hideT);unwake();
+  slots.forEach(function(s){clearSlot(s);s.classList.remove('on')});
+  P.classList.remove('on');
+  var fs=document.fullscreenElement||document.webkitFullscreenElement;
+  if(fs){wasFS=false;try{(document.exitFullscreen||document.webkitExitFullscreen).call(document)}catch(e){}}
+}
+function toggle(){
+  paused=!paused;$('#pp').textContent=paused?'▶':'❚❚';$('#pp').setAttribute('aria-label',paused?'Continuar':'Pausar');
+  var v=slots[cur].firstChild;
+  if(paused){clearTimeout(timer);if(v&&v.pause)v.pause()}else show(pos);
+}
+$('#go').onclick=start;
+$('#exit').onclick=function(e){e.stopPropagation();stop()};
+$('#prev').onclick=function(e){e.stopPropagation();ctlShow();prev()};
+$('#next').onclick=function(e){e.stopPropagation();ctlShow();next()};
+$('#pp').onclick=function(e){e.stopPropagation();ctlShow();toggle()};
+P.addEventListener('click',function(){P.classList.contains('hide')?ctlShow():P.classList.add('hide')});
+document.addEventListener('keydown',function(e){
+  if(!running)return;
+  if(e.key==='ArrowRight'){next()}else if(e.key==='ArrowLeft'){prev()}else if(e.key===' '){e.preventDefault();toggle()}else if(e.key==='Escape'&&!document.fullscreenElement){stop()}
+});
+function fsChange(){if(running&&wasFS&&!document.fullscreenElement&&!document.webkitFullscreenElement)stop()}
+document.addEventListener('fullscreenchange',fsChange);document.addEventListener('webkitfullscreenchange',fsChange);
+document.addEventListener('visibilitychange',function(){
+  if(!running)return;
+  if(document.visibilityState==='hidden'){clearTimeout(timer);stopVideos()}
+  else{wake();if(!paused)show(pos)}
+});
+
+(async function(){await initDB();render()})();
+})();
+</script>
+</body>
+</html>
